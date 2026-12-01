@@ -2,6 +2,8 @@
 
 An AI-powered Q&A system for Ayurvedic knowledge. Upload any Ayurveda PDF or text, then ask natural-language questions. Answers are generated strictly from your uploaded document using an LLM served by Groq (default: `openai/gpt-oss-20b`).
 
+> 📘 **New to this project?** Start with the step-by-step [Learning Guide](LEARNING.md): how it works, how to run and deploy it, plus YouTube tutorials.
+
 ---
 
 ## 📁 Project Structure
