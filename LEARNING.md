@@ -73,6 +73,7 @@ A **route** (or endpoint) is a URL the server responds to:
 | `/` | GET | Sends the web page (`index.html`) |
 | `/upload` | POST | Receives a PDF/TXT, extracts text, splits it into chunks |
 | `/ask` | POST | Receives a question, finds the best chunks, asks the AI, returns the answer |
+| `/document` | DELETE | Removes the uploaded document so you can load a different one |
 | `/status` | GET | Says whether a document is loaded |
 | `/health` | GET | Simple "I'm alive" check (Render uses it) |
 

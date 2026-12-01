@@ -176,6 +176,24 @@
       border: 1px solid var(--border);
     }
 
+    #status-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .btn-remove {
+      flex-shrink: 0;
+      background: transparent;
+      border: 1px solid #5a2a2a;
+      color: #e8a0a0;
+      border-radius: 6px;
+      padding: .3rem .65rem;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: .75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-remove:hover { background: #3d1515; border-color: #8b2e2e; color: #f6c4c4; }
+    .btn-remove[hidden] { display: none; }
+
     .dot {
       width: 8px; height: 8px;
       border-radius: 50%;
@@ -468,6 +486,7 @@
     <div id="status-badge">
       <div class="dot" id="status-dot"></div>
       <span id="status-text">No document loaded</span>
+      <button class="btn-remove" id="remove-btn" title="Remove the uploaded document" hidden>✕ Remove</button>
     </div>
 
     <div>
@@ -519,6 +538,7 @@
   const welcomeMsg  = document.getElementById("welcome-msg");
   const questionIn  = document.getElementById("question-input");
   const sendBtn     = document.getElementById("send-btn");
+  const removeBtn   = document.getElementById("remove-btn");
   let docLoaded = false;
 
   // ── File selection ──────────────────────────────────────────────────────────
@@ -548,12 +568,39 @@
 
       docLoaded = true;
       setStatus("ready", `${data.filename} • ${data.chunks} chunks`);
+      removeBtn.hidden = false;
       toast(`✅ Loaded! ${data.chunks} text chunks ready.`, "success");
       sendBtn.disabled = false;
     } catch (e) {
       setStatus("", "Upload failed");
       toast(`❌ ${e.message}`, "error");
       uploadBtn.disabled = false;
+    }
+  });
+
+  // ── Remove document ─────────────────────────────────────────────────────────
+  removeBtn.addEventListener("click", async () => {
+    if (!confirm("Remove the uploaded document? You can upload another one afterwards.")) return;
+    removeBtn.disabled = true;
+    try {
+      const res  = await fetch(`${API}/document`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || "Remove failed");
+
+      docLoaded = false;
+      removeBtn.hidden = true;
+      setStatus("", "No document loaded");
+      fileInput.value = "";
+      fileLabel.textContent = "Choose PDF or TXT";
+      uploadZone.classList.remove("has-file");
+      uploadBtn.disabled = true;
+      chatArea.querySelectorAll(".message").forEach(m => m.remove());
+      welcomeMsg.style.display = "";
+      toast("🗑️ Document removed.", "success");
+    } catch (e) {
+      toast(`❌ ${e.message}`, "error");
+    } finally {
+      removeBtn.disabled = false;
     }
   });
 
@@ -684,6 +731,7 @@
       docLoaded = true;
       setStatus("ready", `${d.doc_name} • ${d.total_chunks} chunks`);
       sendBtn.disabled = false;
+      removeBtn.hidden = false;
     }
   }).catch(() => {});
 </script>

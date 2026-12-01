@@ -138,6 +138,16 @@ async def upload_document(file: UploadFile = File(...)):
     }
 
 
+@app.delete("/document")
+def remove_document():
+    """Forget the uploaded document so a new one can be loaded."""
+    global chunks, doc_name
+    removed = doc_name
+    chunks = []
+    doc_name = ""
+    return {"message": f"Removed '{removed}'." if removed else "No document was loaded."}
+
+
 @app.post("/ask", response_model=AnswerResponse)
 def ask_question(req: QuestionRequest):
     if not chunks:
