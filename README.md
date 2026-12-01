@@ -1,40 +1,37 @@
 # 🌿 AI Vaidya – Ayurveda Intelligence Assistant
 
-An AI-powered Q&A system for Ayurvedic knowledge. Upload any Ayurveda PDF or text, then ask natural-language questions. Answers are generated strictly from your uploaded document using Groq's LLaMA 3 model.
+An AI-powered Q&A system for Ayurvedic knowledge. Upload any Ayurveda PDF or text, then ask natural-language questions. Answers are generated strictly from your uploaded document using an LLM served by Groq (default: `openai/gpt-oss-20b`).
 
 ---
 
 ## 📁 Project Structure
 
 ```
-ai-vaidya/
-├── backend/
-│   ├── app.py               # FastAPI server + RAG pipeline
-│   ├── requirements.txt
-│   └── .env.example         # Template — copy this to .env
-├── frontend/
-│   └── index.html           # Web UI (open directly in browser)
+Intelligent-q-a-assistant-for-ayurveda/
+├── app.py             # FastAPI server + RAG pipeline (also serves the web UI)
+├── index.html         # Web UI, served at /
+├── requirements.txt
+├── env.example        # Template: copy this to .env
 ├── .gitignore
 └── README.md
 ```
 
 ---
 
-## ⚙️ Setup & Run
+## ⚙️ Setup & Run Locally
 
 ### 1. Clone the repo
 ```bash
-git clone https://github.com/YOUR_USERNAME/ai-vaidya.git
-cd ai-vaidya
+git clone https://github.com/YOUR_USERNAME/Intelligent-q-a-assistant-for-ayurveda.git
+cd Intelligent-q-a-assistant-for-ayurveda
 ```
 
 ### 2. Set up your Groq API key
 
-> **🔒 IMPORTANT: Never share or commit your actual API key.**
+> **🔒 IMPORTANT: Never share or commit your actual API key.** `.env` is listed in `.gitignore`.
 
 ```bash
-cd backend
-cp .env.example .env
+cp env.example .env
 ```
 
 Open `.env` and replace `your_groq_api_key_here` with your real key:
@@ -44,20 +41,31 @@ GROQ_API_KEY=gsk_xxxxxxxxxxxxxxxxxxxxxxxx
 
 Get a free key at: https://console.groq.com
 
+Optionally set `GROQ_MODEL` to choose a different Groq model (default: `openai/gpt-oss-20b`).
+
 ### 3. Install dependencies
 ```bash
-cd backend
 pip install -r requirements.txt
 ```
 
-### 4. Run the backend
+### 4. Run the app
 ```bash
 uvicorn app:app --reload
 ```
-Backend will start at: `http://localhost:8000`
 
-### 5. Open the frontend
-Just open `frontend/index.html` in your browser — no server needed.
+Open **http://localhost:8000** in your browser. The same server provides both the web UI and the API.
+
+---
+
+## 🚀 Deploy (Render, Railway, Hugging Face Spaces, etc.)
+
+It runs as a single web service:
+
+- **Build command:** `pip install -r requirements.txt`
+- **Start command:** `uvicorn app:app --host 0.0.0.0 --port $PORT`
+- **Environment variables:** `GROQ_API_KEY` (required), `GROQ_MODEL` (optional)
+
+> Note: uploaded documents are kept in memory, so they are cleared when the server restarts and are shared by everyone using the same instance.
 
 ---
 
@@ -66,7 +74,7 @@ Just open `frontend/index.html` in your browser — no server needed.
 1. **Upload** — User uploads a PDF/TXT Ayurveda book
 2. **Chunk** — Text is split into overlapping 500-word chunks
 3. **Retrieve** — On each question, TF-IDF ranks the most relevant chunks
-4. **Generate** — Top 4 chunks are sent to Groq (LLaMA 3) as context
+4. **Generate** — Top 4 chunks are sent to the Groq model as context
 5. **Display** — Answer + source snippet shown in the UI
 
 ---
@@ -85,7 +93,7 @@ Just open `frontend/index.html` in your browser — no server needed.
 
 | Tool | Purpose |
 |------|---------|
-| [Groq](https://groq.com) | LLM inference (LLaMA 3 8B) — free tier |
+| [Groq](https://groq.com) | LLM inference (`openai/gpt-oss-20b` by default), free tier |
 | [FastAPI](https://fastapi.tiangolo.com) | Backend REST API |
 | [PyMuPDF](https://pymupdf.readthedocs.io) | PDF text extraction |
 | [python-dotenv](https://pypi.org/project/python-dotenv/) | Secure env variable loading |
@@ -99,10 +107,9 @@ Just open `frontend/index.html` in your browser — no server needed.
 - Add ChromaDB or FAISS for persistent vector storage
 - Support multi-document ingestion
 - Add Hindi/Sanskrit query support
-- Deploy on Hugging Face Spaces or Render
 
 ---
 
 ## 📄 License
 
-MIT License — see [LICENSE](LICENSE)
+MIT License

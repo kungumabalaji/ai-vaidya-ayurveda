@@ -9,9 +9,10 @@ import math
 from collections import Counter
 from typing import List, Optional
 
-import fitz  # PyMuPDF
+import pymupdf
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from groq import Groq
 from dotenv import load_dotenv
@@ -30,6 +31,9 @@ app.add_middleware(
 
 # ── Groq client ──────────────────────────────────────────────────────────────
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+GROQ_MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+
+INDEX_HTML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "index.html")
 
 # ── In-memory store ──────────────────────────────────────────────────────────
 chunks: List[str] = []          # text chunks
@@ -39,7 +43,7 @@ doc_name: str = ""              # uploaded file name
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 def extract_text_from_pdf(data: bytes) -> str:
-    doc = fitz.open(stream=data, filetype="pdf")
+    doc = pymupdf.open(stream=data, filetype="pdf")
     return "\n".join(page.get_text() for page in doc)
 
 
@@ -98,6 +102,12 @@ class AnswerResponse(BaseModel):
 
 @app.get("/")
 def root():
+    """Serve the web UI so frontend and API run as one service."""
+    return FileResponse(INDEX_HTML)
+
+
+@app.get("/health")
+def health():
     return {"status": "AI Vaidya API running", "doc_loaded": bool(chunks)}
 
 
@@ -148,14 +158,18 @@ QUESTION: {req.question}
 
 ANSWER:"""
 
-    response = client.chat.completions.create(
-        model="llama3-8b-8192",
-        messages=[{"role": "user", "content": prompt}],
-        max_tokens=600,
-        temperature=0.3,
-    )
+    try:
+        response = client.chat.completions.create(
+            model=GROQ_MODEL,
+            messages=[{"role": "user", "content": prompt}],
+            # gpt-oss models spend tokens on reasoning, so leave headroom
+            max_completion_tokens=1500,
+            temperature=0.3,
+        )
+    except Exception as e:
+        raise HTTPException(502, f"Groq API error: {e}")
 
-    answer = response.choices[0].message.content.strip()
+    answer = (response.choices[0].message.content or "").strip()
     snippet = top_chunks[0][:400] + "..." if top_chunks else ""
 
     return AnswerResponse(answer=answer, source_snippet=snippet, doc_name=doc_name)
@@ -168,3 +182,9 @@ def status():
         "doc_name": doc_name,
         "total_chunks": len(chunks),
     }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
